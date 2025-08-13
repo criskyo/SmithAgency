@@ -2,6 +2,7 @@ import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.styles import PatternFill
 from datetime import date
+import re
 
 
 # Lee tu archivo original
@@ -73,6 +74,31 @@ def nivel_mayor(row):
 
 # Aplica la función para crear la nueva columna
 df_merged['Nivel Final'] = df_merged.apply(nivel_mayor, axis=1)
+
+
+col_tiempo = 'LIVE duration'
+
+def tiempo_a_segundos(texto):
+    # Busca el patrón de h, m y s (puede faltar alguno)
+    h = m = s = 0
+    if pd.isnull(texto): return 0
+    match_h = re.search(r'(\d+)\s*h', str(texto))
+    match_m = re.search(r'(\d+)\s*m', str(texto))
+    match_s = re.search(r'(\d+)\s*s', str(texto))
+    if match_h: h = int(match_h.group(1))
+    if match_m: m = int(match_m.group(1))
+    if match_s: s = int(match_s.group(1))
+    return h*3600 + m*60 + s
+
+# Convierte todos los tiempos a segundos y suma
+total_segundos = df_merged[col_tiempo].dropna().apply(tiempo_a_segundos).sum()
+
+# Normaliza a horas, minutos y segundos
+horas = total_segundos // 3600
+minutos = (total_segundos % 3600) // 60
+segundos = total_segundos % 60
+
+print(f"Total: {horas}h {minutos}m {segundos}s")
 
 
 df_merged.to_excel(OUTPUT_FILE, index=False)
